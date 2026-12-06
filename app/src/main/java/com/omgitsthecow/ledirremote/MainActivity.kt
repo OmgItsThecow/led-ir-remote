@@ -336,6 +336,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         }
 
         var isScanning by remember { mutableStateOf(false) }
+        var scanDelayMs by remember { mutableStateOf(1000f) }
         var markedCodes by remember { mutableStateOf(listOf<Int>()) }
 
         androidx.compose.runtime.LaunchedEffect(isScanning, selectedProfile) {
@@ -346,7 +347,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                     addressHigh = selectedProfile.addressHigh
                 )
                 statusText = "Scanning 0x%02X [${selectedProfile.label}]".format(testCode)
-                kotlinx.coroutines.delay(1200)
+                kotlinx.coroutines.delay(scanDelayMs.toLong())
                 if (isScanning) {
                     testCode = (testCode + 1) and 0xFF
                 }
@@ -355,36 +356,53 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(0xFF1E2229))
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (isScanning) Color(0xFFD32F2F) else Color(0xFF2E7D32))
-                    .clickable { isScanning = !isScanning }
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isScanning) Color(0xFFD32F2F) else Color(0xFF2E7D32))
+                        .clickable { isScanning = !isScanning }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isScanning) "Pause Scan" else "Auto Scan",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
+                }
+
                 Text(
-                    text = if (isScanning) "Pause Scan" else "Auto Scan",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    text = "${scanDelayMs.toInt()} ms",
+                    color = Color(0xFFB0BEC5),
+                    fontSize = 12.sp
                 )
             }
 
+            androidx.compose.material3.Slider(
+                value = scanDelayMs,
+                onValueChange = { scanDelayMs = it },
+                valueRange = 250f..2500f
+            )
+
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFFF57C00))
                     .clickable {
                         if (!markedCodes.contains(testCode)) {
@@ -392,14 +410,14 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                         }
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     }
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 22.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Mark! (0x%02X)".format(testCode),
+                    text = "MARK! (0x%02X)".format(testCode),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 20.sp
                 )
             }
         }
