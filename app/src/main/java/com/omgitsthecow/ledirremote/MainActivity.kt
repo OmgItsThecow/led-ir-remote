@@ -162,13 +162,18 @@ private val altCommandMap = mapOf(
 @Composable
 fun LedRemoteScreen(transmitter: IrTransmitter) {
     val haptic = LocalHapticFeedback.current
-    var selectedProfile by remember { mutableStateOf(IrProfile.NEC_00EF) }
+    var selectedProfile by remember { mutableStateOf<IrProfile?>(IrProfile.NEC_00EF) }
+    var selectedDbProfile by remember { mutableStateOf<DbLedProfile?>(null) }
     var statusText by remember {
         mutableStateOf(
             if (transmitter.hasIrEmitter) "Ready (38 kHz NEC)"
             else "No IR blaster detected on this device"
         )
     }
+
+    val activeAddress = selectedDbProfile?.address ?: selectedProfile?.address ?: 0x00
+    val activeAddressHigh = selectedDbProfile?.addressHigh ?: selectedProfile?.addressHigh ?: 0xFF
+    val activeLabel = selectedDbProfile?.label ?: selectedProfile?.label ?: "0x00EF"
 
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -207,17 +212,41 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             for (profile in IrProfile.entries) {
-                val isSelected = profile == selectedProfile
+                val isSelected = selectedDbProfile == null && profile == selectedProfile
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
-                        .clickable { selectedProfile = profile }
+                        .clickable {
+                            selectedDbProfile = null
+                            selectedProfile = profile
+                        }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = profile.label,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+            for (dbProfile in flipperLedProfiles) {
+                val isSelected = selectedDbProfile == dbProfile
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) Color(0xFF00897B) else Color(0xFF252A33))
+                        .clickable {
+                            selectedDbProfile = dbProfile
+                            selectedProfile = null
+                        }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = dbProfile.label,
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -247,22 +276,26 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val cmd = when (selectedProfile) {
-                                    IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
-                                    IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
-                                    IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
-                                    IrProfile.MUSIC_C -> (button.command xor 0x1F) and 0xFF
-                                    else -> button.command
+                                val cmd = if (selectedDbProfile != null) {
+                                    selectedDbProfile!!.commands[button.command] ?: button.command
+                                } else {
+                                    when (selectedProfile) {
+                                        IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
+                                        IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
+                                        IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
+                                        IrProfile.MUSIC_C -> (button.command xor 0x1F) and 0xFF
+                                        else -> button.command
+                                    }
                                 }
                                 val sent = transmitter.sendNecCommand(
                                     command = cmd,
-                                    address = selectedProfile.address,
-                                    addressHigh = selectedProfile.addressHigh
+                                    address = activeAddress,
+                                    addressHigh = activeAddressHigh
                                 )
                                 val cmdHex = "0x%02X".format(cmd)
                                 val name = button.label.ifBlank { "Color" }
                                 statusText = if (sent) {
-                                    "Sent $name ($cmdHex) [${selectedProfile.label}]"
+                                    "Sent $name ($cmdHex) [$activeLabel]"
                                 } else {
                                     "No IR blaster — $name ($cmdHex) not sent"
                                 }
