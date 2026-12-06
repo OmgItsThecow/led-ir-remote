@@ -102,9 +102,14 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) {
-    NEC_00FF("0x00FF", 0x00, 0xFF),
     NEC_00EF("0x00EF", 0x00, 0xEF),
-    NEC_00FF_ALT("0x00FF Alt", 0x00, 0xFF)
+    NEC_00FF("0x00FF", 0x00, 0xFF),
+    NEC_00FF_ALT("0x00FF Alt", 0x00, 0xFF),
+    NEC_807F("0x807F", 0x80, 0x7F),
+    NEC_01FE("0x01FE", 0x01, 0xFE),
+    NEC_02FD("0x02FD", 0x02, 0xFD),
+    NEC_40BF("0x40BF", 0x40, 0xBF),
+    NEC_20DF("0x20DF", 0x20, 0xDF)
 }
 
 private val altCommandMap = mapOf(
@@ -176,18 +181,21 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .androidx.compose.foundation.horizontalScroll(
+                    androidx.compose.foundation.rememberScrollState()
+                ),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             for (profile in IrProfile.entries) {
                 val isSelected = profile == selectedProfile
                 Box(
                     modifier = Modifier
-                        .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
                         .clickable { selectedProfile = profile }
-                        .padding(vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
