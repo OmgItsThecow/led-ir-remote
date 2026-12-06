@@ -162,8 +162,7 @@ private val altCommandMap = mapOf(
 @Composable
 fun LedRemoteScreen(transmitter: IrTransmitter) {
     val haptic = LocalHapticFeedback.current
-    var selectedProfile by remember { mutableStateOf<IrProfile?>(IrProfile.NEC_00EF) }
-    var selectedDbProfile by remember { mutableStateOf<DbLedProfile?>(null) }
+    var selectedProfile by remember { mutableStateOf(IrProfile.NEC_00EF) }
     var statusText by remember {
         mutableStateOf(
             if (transmitter.hasIrEmitter) "Ready (38 kHz NEC)"
@@ -171,18 +170,11 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         )
     }
 
-    val activeAddress = selectedDbProfile?.address ?: selectedProfile?.address ?: 0x00
-    val activeAddressHigh = selectedDbProfile?.addressHigh ?: selectedProfile?.addressHigh ?: 0xFF
-    val activeLabel = selectedDbProfile?.label ?: selectedProfile?.label ?: "0x00EF"
+    val activeAddress = selectedProfile.address
+    val activeAddressHigh = selectedProfile.addressHigh
+    val activeLabel = selectedProfile.label
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val dbProfiles = remember { LedDatabase.load(context) }
-    var searchQuery by remember { mutableStateOf("") }
-    val filteredDbProfiles = remember(searchQuery, dbProfiles) {
-        if (searchQuery.isBlank()) dbProfiles
-        else dbProfiles.filter { it.label.contains(searchQuery, ignoreCase = true) }
-    }
-
     androidx.compose.runtime.LaunchedEffect(Unit) {
         AppUpdater.checkAndInstallUpdate(context) { msg ->
             statusText = msg
@@ -202,7 +194,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             color = Color.White
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = statusText,
@@ -210,17 +202,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             color = if (transmitter.hasIrEmitter) Color(0xFF81C784) else Color(0xFFFFB74D)
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        androidx.compose.material3.OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = { Text("Search ${dbProfiles.size} profiles (LED, TV, Fan...)", fontSize = 12.sp) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier
@@ -228,44 +210,18 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (searchQuery.isBlank()) {
-                for (profile in IrProfile.entries) {
-                    val isSelected = selectedDbProfile == null && profile == selectedProfile
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
-                            .clickable {
-                                selectedDbProfile = null
-                                selectedProfile = profile
-                            }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = profile.label,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-            for (dbProfile in filteredDbProfiles) {
-                val isSelected = selectedDbProfile == dbProfile
+            for (profile in IrProfile.entries) {
+                val isSelected = profile == selectedProfile
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFF00897B) else Color(0xFF252A33))
-                        .clickable {
-                            selectedDbProfile = dbProfile
-                            selectedProfile = null
-                        }
+                        .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
+                        .clickable { selectedProfile = profile }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = dbProfile.label,
+                        text = profile.label,
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -295,16 +251,12 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val cmd = if (selectedDbProfile != null) {
-                                    selectedDbProfile!!.commands[button.command] ?: button.command
-                                } else {
-                                    when (selectedProfile) {
-                                        IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
-                                        IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
-                                        IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
-                                        IrProfile.MUSIC_C -> (button.command xor 0x1F) and 0xFF
-                                        else -> button.command
-                                    }
+                                val cmd = when (selectedProfile) {
+                                    IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
+                                    IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
+                                    IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
+                                    IrProfile.MUSIC_C -> (button.command xor 0x1F) and 0xFF
+                                    else -> button.command
                                 }
                                 val sent = transmitter.sendNecCommand(
                                     command = cmd,
