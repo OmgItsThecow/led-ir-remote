@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) {
+    NEC_00F7_24("0x00F7 (24-Key)", 0x00, 0xEF),
     NEC_00EF("0x00EF", 0x00, 0xEF),
     NEC_00FF("0x00FF", 0x00, 0xFF),
     NEC_00FF_ALT("0x00FF Alt", 0x00, 0xFF),
@@ -132,6 +133,25 @@ enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) 
     NEC_E01F("0xE01F", 0xE0, 0x1F),
     NEC_F00F("0xF00F", 0xF0, 0x0F)
 }
+
+private val f7CommandMap = mapOf(
+    0x00 to 0x14, // BRI+ (Dim Up 0x28)
+    0x01 to 0x08, // BRI- (Dim Down 0x10)
+    0x02 to 0x00, // OFF (Power 0x00)
+    0x03 to 0x00, // ON (Power 0x00)
+    0x04 to 0x0C, // R (0x30)
+    0x05 to 0x10, // G (0x08)
+    0x06 to 0x15, // B (0xA8)
+    0x07 to 0x09, // W (0x90)
+    0x08 to 0x0D, // Orange (0xB0)
+    0x0A to 0x16, // Cyan (0x68)
+    0x0B to 0x03, // FLASH / AUTO (0xC0)
+    0x0E to 0x11, // Purple (0x88)
+    0x0F to 0x0B, // STROBE / Music 1 (0xD0)
+    0x10 to 0x0A, // Yellow (0x50)
+    0x13 to 0x0E, // FADE / Music 2 (0x70)
+    0x17 to 0x12  // SMOOTH / Music 3 (0x48)
+)
 
 private val altCommandMap = mapOf(
     0x00 to 0x1B, // BRI+
@@ -254,6 +274,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 val cmd = when (selectedProfile) {
+                                    IrProfile.NEC_00F7_24 -> f7CommandMap[button.command] ?: button.command
                                     IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
                                     IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
                                     IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
