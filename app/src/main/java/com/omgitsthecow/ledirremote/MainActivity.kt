@@ -145,6 +145,13 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         )
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        AppUpdater.checkAndInstallUpdate(context) { msg ->
+            statusText = msg
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
