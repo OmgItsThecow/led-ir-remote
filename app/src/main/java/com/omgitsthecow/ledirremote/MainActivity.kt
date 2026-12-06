@@ -105,6 +105,9 @@ enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) 
     NEC_00EF("0x00EF", 0x00, 0xEF),
     NEC_00FF("0x00FF", 0x00, 0xFF),
     NEC_00FF_ALT("0x00FF Alt", 0x00, 0xFF),
+    MUSIC_A("Music A", 0x00, 0xFF),
+    MUSIC_B("Music B", 0x00, 0xFF),
+    MUSIC_C("Music C", 0x00, 0xFF),
     NEC_807F("0x807F", 0x80, 0x7F),
     NEC_01FE("0x01FE", 0x01, 0xFE),
     NEC_02FD("0x02FD", 0x02, 0xFD),
@@ -229,10 +232,12 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val cmd = if (selectedProfile == IrProfile.NEC_00FF_ALT) {
-                                    altCommandMap[button.command] ?: button.command
-                                } else {
-                                    button.command
+                                val cmd = when (selectedProfile) {
+                                    IrProfile.NEC_00FF_ALT -> altCommandMap[button.command] ?: button.command
+                                    IrProfile.MUSIC_A -> (button.command + 0x18) and 0xFF
+                                    IrProfile.MUSIC_B -> (0x1F - button.command) and 0xFF
+                                    IrProfile.MUSIC_C -> (button.command xor 0x1F) and 0xFF
+                                    else -> button.command
                                 }
                                 val sent = transmitter.sendNecCommand(
                                     command = cmd,
