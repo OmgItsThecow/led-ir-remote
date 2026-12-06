@@ -108,8 +108,8 @@ enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) 
 }
 
 private val altCommandMap = mapOf(
-    0x00 to 0x5C, // BRI+
-    0x01 to 0x5D, // BRI-
+    0x00 to 0x1B, // BRI+
+    0x01 to 0x1C, // BRI-
     0x02 to 0x41, // OFF
     0x03 to 0x40, // ON
     0x04 to 0x58, // R
