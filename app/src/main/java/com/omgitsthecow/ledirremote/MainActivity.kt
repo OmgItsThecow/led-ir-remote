@@ -334,6 +334,85 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                 Text("+", color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
+
+        var isScanning by remember { mutableStateOf(false) }
+        var markedCodes by remember { mutableStateOf(listOf<Int>()) }
+
+        androidx.compose.runtime.LaunchedEffect(isScanning, selectedProfile) {
+            while (isScanning) {
+                transmitter.sendNecCommand(
+                    command = testCode,
+                    address = selectedProfile.address,
+                    addressHigh = selectedProfile.addressHigh
+                )
+                statusText = "Scanning 0x%02X [${selectedProfile.label}]".format(testCode)
+                kotlinx.coroutines.delay(1200)
+                if (isScanning) {
+                    testCode = (testCode + 1) and 0xFF
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF1E2229))
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (isScanning) Color(0xFFD32F2F) else Color(0xFF2E7D32))
+                    .clickable { isScanning = !isScanning }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isScanning) "Pause Scan" else "Auto Scan",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFF57C00))
+                    .clickable {
+                        if (!markedCodes.contains(testCode)) {
+                            markedCodes = markedCodes + testCode
+                        }
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Mark! (0x%02X)".format(testCode),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+        }
+
+        if (markedCodes.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Marked: " + markedCodes.joinToString(", ") { "0x%02X".format(it) },
+                color = Color(0xFFFFD54F),
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
