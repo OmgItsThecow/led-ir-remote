@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -201,9 +203,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .androidx.compose.foundation.horizontalScroll(
-                    androidx.compose.foundation.rememberScrollState()
-                ),
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             for (profile in IrProfile.entries) {
