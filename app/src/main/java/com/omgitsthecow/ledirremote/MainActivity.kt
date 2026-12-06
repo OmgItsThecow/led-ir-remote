@@ -475,13 +475,40 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
         }
 
         if (markedCodes.isNotEmpty()) {
+            val markedSummary = "Profile: $activeLabel (addr=0x%02X%02X)\nCodes: ".format(
+                activeAddress,
+                activeAddressHigh
+            ) + markedCodes.joinToString(", ") { "0x%02X".format(it) }
+
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Marked: " + markedCodes.joinToString(", ") { "0x%02X".format(it) },
-                color = Color(0xFFFFD54F),
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Marked: " + markedCodes.joinToString(", ") { "0x%02X".format(it) },
+                    color = Color(0xFFFFD54F),
+                    fontSize = 12.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF00897B))
+                        .clickable {
+                            val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_TEXT, markedSummary)
+                            }
+                            context.startActivity(android.content.Intent.createChooser(sendIntent, "Save / Share Marked Codes"))
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Save/Share", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
