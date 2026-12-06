@@ -9,11 +9,19 @@ class IrTransmitter(context: Context) {
     val hasIrEmitter: Boolean
         get() = irManager?.hasIrEmitter() == true
 
-    fun sendNecCommand(command: Int, address: Int = 0x00): Boolean {
+    fun sendNecCommand(
+        command: Int,
+        address: Int = 0x00,
+        addressHigh: Int = address.inv() and 0xFF
+    ): Boolean {
         val manager = irManager ?: return false
         if (!manager.hasIrEmitter()) return false
 
-        val pattern = NecIrEncoder.encode(address = address, command = command)
+        val pattern = NecIrEncoder.encode(
+            address = address,
+            command = command,
+            addressHigh = addressHigh
+        )
         manager.transmit(NecIrEncoder.CARRIER_FREQUENCY_HZ, pattern)
         return true
     }

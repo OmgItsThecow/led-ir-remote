@@ -13,13 +13,13 @@ object NecIrEncoder {
     private const val ZERO_SPACE_US = 560
     private const val STOP_MARK_US = 560
 
-    fun encode(address: Int, command: Int): IntArray {
+    fun encode(address: Int, command: Int, addressHigh: Int = address.inv() and 0xFF): IntArray {
         val pattern = ArrayList<Int>(68)
         pattern.add(HEADER_MARK_US)
         pattern.add(HEADER_SPACE_US)
 
         val addr = address and 0xFF
-        val addrInv = addr.inv() and 0xFF
+        val addrInv = addressHigh and 0xFF
         val cmd = command and 0xFF
         val cmdInv = cmd.inv() and 0xFF
 

@@ -101,9 +101,43 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+enum class IrProfile(val label: String, val address: Int, val addressHigh: Int) {
+    NEC_00FF("0x00FF", 0x00, 0xFF),
+    NEC_00EF("0x00EF", 0x00, 0xEF),
+    NEC_00FF_ALT("0x00FF Alt", 0x00, 0xFF)
+}
+
+private val altCommandMap = mapOf(
+    0x00 to 0x5C, // BRI+
+    0x01 to 0x5D, // BRI-
+    0x02 to 0x41, // OFF
+    0x03 to 0x40, // ON
+    0x04 to 0x58, // R
+    0x05 to 0x59, // G
+    0x06 to 0x45, // B
+    0x07 to 0x44, // W
+    0x08 to 0x54,
+    0x09 to 0x55,
+    0x0A to 0x49,
+    0x0B to 0x48, // FLASH
+    0x0C to 0x50,
+    0x0D to 0x51,
+    0x0E to 0x4D,
+    0x0F to 0x4C, // STROBE
+    0x10 to 0x1C,
+    0x11 to 0x1D,
+    0x12 to 0x1E,
+    0x13 to 0x1F, // FADE
+    0x14 to 0x18,
+    0x15 to 0x19,
+    0x16 to 0x1A,
+    0x17 to 0x1B  // SMOOTH
+)
+
 @Composable
 fun LedRemoteScreen(transmitter: IrTransmitter) {
     val haptic = LocalHapticFeedback.current
+    var selectedProfile by remember { mutableStateOf(IrProfile.NEC_00EF) }
     var statusText by remember {
         mutableStateOf(
             if (transmitter.hasIrEmitter) "Ready (38 kHz NEC)"
@@ -132,7 +166,34 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             color = if (transmitter.hasIrEmitter) Color(0xFF81C784) else Color(0xFFFFB74D)
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            for (profile in IrProfile.entries) {
+                val isSelected = profile == selectedProfile
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
+                        .clickable { selectedProfile = profile }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = profile.label,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
@@ -153,11 +214,20 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val sent = transmitter.sendNecCommand(button.command)
-                                val cmdHex = "0x%02X".format(button.command)
+                                val cmd = if (selectedProfile == IrProfile.NEC_00FF_ALT) {
+                                    altCommandMap[button.command] ?: button.command
+                                } else {
+                                    button.command
+                                }
+                                val sent = transmitter.sendNecCommand(
+                                    command = cmd,
+                                    address = selectedProfile.address,
+                                    addressHigh = selectedProfile.addressHigh
+                                )
+                                val cmdHex = "0x%02X".format(cmd)
                                 val name = button.label.ifBlank { "Color" }
                                 statusText = if (sent) {
-                                    "Sent $name ($cmdHex)"
+                                    "Sent $name ($cmdHex) [${selectedProfile.label}]"
                                 } else {
                                     "No IR blaster — $name ($cmdHex) not sent"
                                 }
