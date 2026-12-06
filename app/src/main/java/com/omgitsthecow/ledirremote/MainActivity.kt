@@ -176,6 +176,13 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
     val activeLabel = selectedDbProfile?.label ?: selectedProfile?.label ?: "0x00EF"
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    val dbProfiles = remember { LedDatabase.load(context) }
+    var searchQuery by remember { mutableStateOf("") }
+    val filteredDbProfiles = remember(searchQuery, dbProfiles) {
+        if (searchQuery.isBlank()) dbProfiles
+        else dbProfiles.filter { it.label.contains(searchQuery, ignoreCase = true) }
+    }
+
     androidx.compose.runtime.LaunchedEffect(Unit) {
         AppUpdater.checkAndInstallUpdate(context) { msg ->
             statusText = msg
@@ -185,7 +192,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -195,7 +202,7 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             color = Color.White
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = statusText,
@@ -203,7 +210,17 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
             color = if (transmitter.hasIrEmitter) Color(0xFF81C784) else Color(0xFFFFB74D)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        androidx.compose.material3.OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Search ${dbProfiles.size} profiles (LED, TV, Fan...)", fontSize = 12.sp) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier
@@ -211,28 +228,30 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            for (profile in IrProfile.entries) {
-                val isSelected = selectedDbProfile == null && profile == selectedProfile
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
-                        .clickable {
-                            selectedDbProfile = null
-                            selectedProfile = profile
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = profile.label,
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                    )
+            if (searchQuery.isBlank()) {
+                for (profile in IrProfile.entries) {
+                    val isSelected = selectedDbProfile == null && profile == selectedProfile
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isSelected) Color(0xFF3949AB) else Color(0xFF252A33))
+                            .clickable {
+                                selectedDbProfile = null
+                                selectedProfile = profile
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = profile.label,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
                 }
             }
-            for (dbProfile in flipperLedProfiles) {
+            for (dbProfile in filteredDbProfiles) {
                 val isSelected = selectedDbProfile == dbProfile
                 Box(
                     modifier = Modifier
