@@ -244,6 +244,68 @@ fun LedRemoteScreen(transmitter: IrTransmitter) {
                 }
             }
         }
+
+        var testCode by remember { mutableStateOf(0x00) }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF1E2229))
+                .padding(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF2B313B))
+                    .clickable { testCode = (testCode - 1) and 0xFF }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("-", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF3949AB))
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val sent = transmitter.sendNecCommand(
+                            command = testCode,
+                            address = selectedProfile.address,
+                            addressHigh = selectedProfile.addressHigh
+                        )
+                        val hex = "0x%02X".format(testCode)
+                        statusText = if (sent) "Test $hex [${selectedProfile.label}]" else "No IR blaster"
+                    }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Test 0x%02X".format(testCode),
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF2B313B))
+                    .clickable { testCode = (testCode + 1) and 0xFF }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("+", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
